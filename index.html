@@ -40,8 +40,9 @@ textarea{resize:vertical;min-height:84px}
 .who label.f{color:var(--acc)}
 .who input{font-size:18px;font-weight:600}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{border:1.5px solid var(--rule);border-radius:99px;padding:9px 16px;cursor:pointer;background:var(--card);font:inherit;font-size:15px;color:var(--ink);min-height:44px}
+.chips{display:flex;gap:8px}
+.chips .chip{flex:1;padding-inline:8px}
+.chip{border:1.5px solid var(--rule);border-radius:99px;padding:9px 14px;cursor:pointer;background:var(--card);font:inherit;font-size:15px;color:var(--ink);min-height:44px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .dish{border-top:1px solid var(--rule);padding-top:16px;margin-top:16px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 10px}
 .dish:first-of-type{border-top:0;margin-top:4px;padding-top:0}
@@ -106,10 +107,9 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
       <input id="waiter" autocomplete="name" placeholder="p.sh. Arben Hoxha">
       <div class="row2">
         <div><label class="f" for="date">Data</label><input id="date" type="date"></div>
-        <div><label class="f" for="tables">Tavolina të shërbyera</label><input id="tables" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+        <div><span class="f" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">Turni</span>
+          <div class="chips" id="shift"></div></div>
       </div>
-      <div style="margin-top:14px"><span class="f" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">Turni</span>
-        <div class="chips" id="shift"></div></div>
     </div>
 
     <div class="card">
@@ -149,7 +149,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   const PHONE = "355692970483";
   const MENU = ["El Capricho anchovies","Beef garden","Beef carpaccio","Red shrimp tartare","Beef tartare & bone marrow","Butterfly king prawns","Mushroom croquette","Truffle & morel tagliolini","Japanese prawn pasta","Miso glazed black cod","Roasted whole potatoes","Charcoal grilled eggplant"];
 
-  const SHIFTS = ["Mëngjes","Drekë","Darkë"];
+  const SHIFTS = ["Drekë","Darkë"];
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let shift = "";
@@ -160,7 +160,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   const active = x => x.qty>0;
 
   const h = new Date().getHours();
-  shift = h < 11 ? "Mëngjes" : h < 17 ? "Drekë" : "Darkë";
+  shift = h < 17 ? "Drekë" : "Darkë";
   const d = new Date(); $("date").value = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   try { const w = localStorage.getItem("waiter"); if (w) $("waiter").value = w; } catch(e) {}
 
@@ -190,7 +190,6 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
     let t = `*Feedback – Pjatat e reja*\n`;
     t += `👤 Kamarieri: *${$("waiter").value.trim()||"—"}*\n`;
     t += `📅 ${fmtDate($("date").value)} · Turni: ${shift||"—"}`;
-    if ($("tables").value) t += ` · ${$("tables").value} tavolina`;
     t += `\n\n`;
     used.forEach((x,i)=>{
       t += `*${i+1}. ${x.name.trim()||"(pa emër)"}*\n`;
@@ -246,10 +245,10 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
     doc.text("Feedback për pjatat e reja",14,20);
     doc.setDrawColor(...acc); doc.setLineWidth(0.8); doc.line(14,24,196,24);
     doc.setFontSize(9); doc.setFont("helvetica","normal"); doc.setTextColor(...mute);
-    doc.text("KAMARIERI",14,32); doc.text("DATA",110,32); doc.text("TURNI",145,32); doc.text("TAVOLINA",175,32);
+    doc.text("KAMARIERI",14,32); doc.text("DATA",130,32); doc.text("TURNI",170,32);
     doc.setFontSize(13); doc.setFont("helvetica","bold"); doc.setTextColor(...ink);
-    doc.text($("waiter").value.trim(),14,38); doc.text(fmtDate($("date").value),110,38);
-    doc.text(shift||"–",145,38); doc.text($("tables").value||"–",175,38);
+    doc.text($("waiter").value.trim(),14,38); doc.text(fmtDate($("date").value),130,38);
+    doc.text(shift||"–",170,38);
     doc.autoTable({
       startY:45,
       head:[["Nr","Pjata","Shitur","Feedback i klientëve"]],
@@ -306,7 +305,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   $("go2").addEventListener("click",onGo);
   $("reset").addEventListener("click",()=>{
     dishes = MENU.map(name=>({name,qty:0,fb:""})); tried=false;
-    $("notes").value=""; $("tables").value=""; $("done").hidden=true; pdfMsg("");
+    $("notes").value=""; $("done").hidden=true; pdfMsg("");
     drawDishes(); refresh(); window.scrollTo({top:0,behavior:"smooth"});
   });
 
@@ -326,7 +325,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
     const st=e.target.closest("[data-step]"), r=e.target.closest("[data-r]");
     if(st){ const s=+st.dataset.step, q=dishes[i].qty; dishes[i].qty = Math.max(0,(+q||0)+s); drawDishes(); refresh(); }
   });
-  ["waiter","date","tables","notes"].forEach(id=>$(id).addEventListener("input",refresh));
+  ["waiter","date","notes"].forEach(id=>$(id).addEventListener("input",refresh));
   $("frm").addEventListener("submit",e=>e.preventDefault());
 
   drawShift(); drawDishes(); refresh();
