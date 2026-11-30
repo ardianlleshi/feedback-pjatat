@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feedback Pjatat e Reja</title>
+<meta name="theme-color" content="#c8381f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Feedback">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool for waiters on their phones
+   IDEA a restaurant guest check / order pad, numbered dish rows
+   PICTURE the form itself, with a live WhatsApp message preview beside it
+   COLOUR white paper, warm ink, tomato red accent, WhatsApp green only on the send button
+   TYPE Fraunces title + Inter fields
+   LAYOUT laptop: form left, sticky preview right; phone: one column, sticky send bar at bottom */
+:root{color-scheme:light dark;--bg:light-dark(#f4f0ea,#171513);--card:light-dark(#ffffff,#22201d);--ink:light-dark(#1a1816,#f1ece5);--mute:light-dark(#6b645c,#a59d93);--rule:light-dark(#ddd5ca,#3a3631);--acc:light-dark(#c8381f,#ff7a5c);--tint:light-dark(#fbefe9,#33221d);--wa:#1fa855;--wab:light-dark(#e7f6ea,#16281c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,4vw,48px) 120px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1080px;margin:0 auto}
+header{border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:22px}
+h1{font:600 clamp(30px,5vw,44px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
+header p{margin:8px 0 0;color:var(--mute)}
+.grid{display:grid;gap:24px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:20px}}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.card+.card{margin-top:16px}
+label.f{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--rule);border-radius:8px;padding:11px 12px;width:100%}
+input:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+textarea{resize:vertical;min-height:84px}
+.who{background:var(--tint);border-color:color-mix(in srgb,var(--acc) 35%,var(--rule))}
+.who label.f{color:var(--acc)}
+.who input{font-size:18px;font-weight:600}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--rule);border-radius:99px;padding:9px 16px;cursor:pointer;background:var(--card);font:inherit;font-size:15px;color:var(--ink);min-height:44px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.dish{border-top:1px solid var(--rule);padding-top:16px;margin-top:16px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 10px}
+.dish:first-of-type{border-top:0;margin-top:4px;padding-top:0}
+.num{font:600 24px/1.4 Fraunces,Georgia,serif;color:var(--acc)}
+.dbody{display:grid;gap:12px}
+.qty{display:flex;align-items:center;gap:0;border:1.5px solid var(--rule);border-radius:8px;width:max-content}
+.qty button{width:46px;height:46px;border:0;background:none;font-size:22px;color:var(--ink);cursor:pointer}
+.qty input{border:0;width:64px;text-align:center;font-weight:700;font-size:18px;padding:0;box-shadow:none}
+.stars{display:flex;gap:6px}
+.stars button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font:600 16px Inter;cursor:pointer}
+.stars button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.line{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.miss{background:var(--tint);border-radius:8px;outline:2px solid var(--acc);outline-offset:4px}
+.miss .dname::after{content:" · shënoni numrin";color:var(--acc);font-weight:500;font-size:13px}
+.mh{font:600 22px/1.2 Fraunces,Georgia,serif;margin:0}
+.mp{color:var(--mute);font-size:14px;margin:4px 0 8px}
+.dish{align-items:start}
+.dish .num{line-height:46px}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dname{font-weight:600;font-size:16px;line-height:1.3;flex:1}
+.dhead .qty{flex:none}
+.dhead .qty input{width:52px}
+.rm{justify-self:end;background:none;border:0;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;padding:4px}
+.add{width:100%;margin-top:16px;padding:13px;border:1.5px dashed var(--acc);background:none;color:var(--acc);border-radius:8px;font:600 15px Inter;cursor:pointer;min-height:48px}
+.preview{background:var(--wab);border-radius:10px;padding:14px 16px;white-space:pre-wrap;font-size:14px;line-height:1.45;max-height:420px;overflow:auto;overflow-wrap:anywhere}
+.side h2{font:600 20px/1.2 Fraunces,Georgia,serif;margin:0 0 4px}
+.side p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.send{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--wa);color:#fff;text-decoration:none;font-weight:700;font-size:17px;border-radius:10px;padding:15px;margin-top:14px;min-height:52px}
+.send:hover{filter:brightness(1.05)}
+button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
+.pdf{background:var(--ink);color:var(--card)}
+.pdf+.send{margin-top:10px}
+.st{font-size:14px;margin-top:10px;color:var(--acc);font-weight:600}
+.st.ok{color:var(--wa)}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.bar .btns .send{margin:0;font-size:16px;padding:12px 8px}
+.bar .st{margin:0 0 6px}
+.err{color:var(--acc);font-size:14px;font-weight:600;margin-top:8px}
+.tot{display:flex;justify-content:space-between;font-size:15px;margin-top:12px;font-weight:600}
+.bar{display:none}
+.bar #go2{margin:0}
+@media(max-width:899px){.side .send{display:none}.bar{display:block;position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--rule);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}.bar .send{margin:0}.bar .err{margin:0 0 6px}}
+@media(max-width:420px){.stars button{width:42px;height:42px}}
+.alt{display:block;text-align:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.done{background:var(--wab);border-radius:10px;padding:14px 16px;margin-top:14px}
+.done b{display:block;font-size:16px;color:var(--wa)}
+.done button{margin-top:10px;font:600 15px Inter,system-ui,sans-serif;padding:11px 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="band"><div class="in">
+<header>
+  <h1>Feedback për pjatat e reja</h1>
+  <p>Plotësojeni në fund të turnit dhe shtypni “Dërgo PDF në WhatsApp”.</p>
+</header>
+
+<form id="frm" class="grid" novalidate>
+  <div>
+    <div class="card who">
+      <label class="f" for="waiter">Emri i kamarierit</label>
+      <input id="waiter" autocomplete="name" placeholder="p.sh. Arben Hoxha">
+      <div class="row2">
+        <div><label class="f" for="date">Data</label><input id="date" type="date"></div>
+        <div><label class="f" for="tables">Tavolina të shërbyera</label><input id="tables" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+      </div>
+      <div style="margin-top:14px"><span class="f" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">Turni</span>
+        <div class="chips" id="shift"></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="mh">Pjatat e reja</h2>
+      <p class="mp">Për çdo pjatë shënoni sa u shitën dhe shkruani feedback-un e klientëve. Nëse një pjatë nuk u shit, shënoni 0 dhe vendi i feedback-ut mbyllet. Të gjitha pjatat duhet të kenë një numër para dërgimit.</p>
+      <div id="dishes"></div>
+    </div>
+
+    <div class="card">
+      <label class="f" for="notes">Shënime të përgjithshme</label>
+      <textarea id="notes" placeholder="Çmimi, porcioni, koha e servirjes, ankesa…"></textarea>
+    </div>
+  </div>
+
+  <aside class="side card">
+    <h2>Përmbledhja</h2>
+    <p>Shtypni butonin, zgjidhni WhatsApp dhe kontaktin e menaxherit, pastaj Send. PDF-ja është e bashkëngjitur vetë.</p>
+    <div class="preview" id="pv"></div>
+    <div class="tot"><span>Totali i pjatave të shitura</span><span id="tot">0</span></div>
+    <div class="err" id="err1" hidden></div>
+    <div class="st" id="st1" hidden></div>
+    <button type="button" class="send" id="go1">Dërgo PDF në WhatsApp</button>
+    <div class="done" id="done" hidden><b>PDF-ja u nda me sukses.</b>Kontrolloni në WhatsApp që u dërgua.<br><button type="button" id="reset">Formular i ri</button></div>
+    <a class="alt" id="send1" href="#" target="_blank" rel="noopener">Nuk funksionon? Dërgo vetëm tekstin në WhatsApp</a>
+  </aside>
+</form>
+</div></div>
+
+<div class="bar"><div class="err" id="err2" hidden></div><div class="st" id="st2" hidden></div><button type="button" class="send" id="go2" style="width:100%">Dërgo PDF në WhatsApp · <span id="tot2">0</span> pjata</button></div>
+
+<script src="jspdf.umd.min.js"></script>
+<script src="jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+  // Numri i WhatsApp-it ku shkon formulari (vetëm shifra, me prefiksin e shtetit, p.sh. "3556XXXXXXXX").
+  // Bosh = WhatsApp-i i lë kamarierit të zgjedhë kontaktin.
+  const PHONE = "355692970483";
+  const MENU = ["El Capricho anchovies","Beef garden","Beef carpaccio","Red shrimp tartare","Beef tartare & bone marrow","Butterfly king prawns","Mushroom croquette","Truffle & morel tagliolini","Japanese prawn pasta","Miso glazed black cod","Roasted whole potatoes","Charcoal grilled eggplant"];
+
+  const SHIFTS = ["Mëngjes","Drekë","Darkë"];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let shift = "";
+  // qty: null = ende pa shënuar, 0 = s'u shit (fshihet feedback-u)
+  let dishes = MENU.map(name=>({name,qty:null,rate:0,fb:""}));
+  const open = x => x.qty!==0;
+  let tried = false;
+  const active = x => x.qty!==0 && (x.qty>0 || x.rate>0 || x.fb.trim());
+
+  const h = new Date().getHours();
+  shift = h < 11 ? "Mëngjes" : h < 17 ? "Drekë" : "Darkë";
+  const d = new Date(); $("date").value = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  try { const w = localStorage.getItem("waiter"); if (w) $("waiter").value = w; } catch(e) {}
+
+  function drawShift(){
+    $("shift").innerHTML = SHIFTS.map(s=>`<button type="button" class="chip" aria-pressed="${s===shift}" data-s="${s}">${s}</button>`).join("");
+  }
+  function drawDishes(){
+    $("dishes").innerHTML = dishes.map((x,i)=>`
+      <div class="dish${tried&&x.qty==null?" miss":""}" data-i="${i}">
+        <div class="num">${i+1}</div>
+        <div class="dbody">
+          <div class="dhead">
+            <label class="dname" for="q${i}">${esc(x.name)}</label>
+            <div class="qty"><button type="button" data-step="-1" aria-label="Pakëso">−</button><input id="q${i}" data-k="qty" type="number" inputmode="numeric" min="0" value="${x.qty??""}" placeholder="–" aria-label="Pjata të shitura"><button type="button" data-step="1" aria-label="Shto">+</button></div>
+          </div>
+          ${open(x)?`
+          <div><span class="f" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">Vlerësimi i klientëve</span>
+            <div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" class="${n<=x.rate?"on":""}" aria-label="${n} nga 5">${n}</button>`).join("")}</div></div>
+          <div><label class="f" for="f${i}">Feedback i klientëve</label>
+            <textarea id="f${i}" data-k="fb" placeholder="Çfarë thanë klientët? Shija, porcioni, prezantimi…">${esc(x.fb)}</textarea></div>`:""}
+        </div>
+      </div>`).join("");
+  }
+
+  function fmtDate(v){ if(!v) return ""; const [y,m,dd]=v.split("-"); return `${dd}.${m}.${y}`; }
+  function message(){
+    const used = dishes.filter(active);
+    const total = used.reduce((a,x)=>a+(+x.qty||0),0);
+    let t = `*Feedback – Pjatat e reja*\n`;
+    t += `👤 Kamarieri: *${$("waiter").value.trim()||"—"}*\n`;
+    t += `📅 ${fmtDate($("date").value)} · Turni: ${shift||"—"}`;
+    if ($("tables").value) t += ` · ${$("tables").value} tavolina`;
+    t += `\n\n`;
+    used.forEach((x,i)=>{
+      t += `*${i+1}. ${x.name.trim()||"(pa emër)"}*\n`;
+      t += `   Shitur: ${x.qty??"—"} · Vlerësimi: ${x.rate?("⭐".repeat(x.rate)+" "+x.rate+"/5"):"—"}\n`;
+      if (x.fb.trim()) t += `   “${x.fb.trim()}”\n`;
+      t += `\n`;
+    });
+    t += `*Totali: ${total} pjata*`;
+    if ($("notes").value.trim()) t += `\n\n📝 Shënime: ${$("notes").value.trim()}`;
+    return {t,total,used};
+  }
+  function problem(m){
+    if (!$("waiter").value.trim()) return "Shkruani emrin e kamarierit.";
+    const miss = dishes.filter(x=>x.qty==null);
+    if (miss.length) return `Shënoni sa u shitën (ose 0) për ${miss.length===1?"pjatën":miss.length+" pjatat"}: ${miss.map(x=>x.name).join(", ")}.`;
+    if (!m.used.length) return "Shënoni sa pjata u shitën, të paktën për një pjatë.";
+    return "";
+  }
+  function refresh(){
+    const m = message();
+    $("pv").textContent = m.t;
+    $("tot").textContent = m.total; $("tot2").textContent = m.total;
+    const url = "https://wa.me/"+PHONE+"?text="+encodeURIComponent(m.t);
+    $("send1").href = url;
+    ["err1","err2"].forEach(id=>$(id).hidden=true);
+  }
+
+  function blocked(){
+    const p = problem(message());
+    if (!p) return false;
+    tried=true; drawDishes(); ["err1","err2"].forEach(id=>{$(id).textContent=p;$(id).hidden=false;});
+    if(!$("waiter").value.trim()) $("waiter").focus();
+    else { const f=document.querySelector(".miss"); if(f) f.scrollIntoView({block:"center",behavior:"smooth"}); }
+    return true;
+  }
+  function onSend(e){
+    if (blocked()) { e.preventDefault(); return; }
+    try{ localStorage.setItem("waiter",$("waiter").value.trim()); }catch(err){}
+  }
+  $("send1").addEventListener("click",onSend);
+
+  // ---------- PDF ----------
+
+  const ascii = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"");
+  function pdfName(){
+    const [y,m,d] = ($("date").value||"").split("-");
+    return `Feedback_${ascii($("waiter").value.trim())||"kamarieri"}_${d}-${m}-${y}_${ascii(shift)}.pdf`;
+  }
+  function buildPdf(){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit:"mm",format:"a4"});
+    const ink=[26,24,22], acc=[200,56,31], mute=[107,100,92];
+    const total = dishes.reduce((a,x)=>a+(+x.qty||0),0);
+    doc.setTextColor(...ink); doc.setFont("helvetica","bold"); doc.setFontSize(20);
+    doc.text("Feedback për pjatat e reja",14,20);
+    doc.setDrawColor(...acc); doc.setLineWidth(0.8); doc.line(14,24,196,24);
+    doc.setFontSize(9); doc.setFont("helvetica","normal"); doc.setTextColor(...mute);
+    doc.text("KAMARIERI",14,32); doc.text("DATA",110,32); doc.text("TURNI",145,32); doc.text("TAVOLINA",175,32);
+    doc.setFontSize(13); doc.setFont("helvetica","bold"); doc.setTextColor(...ink);
+    doc.text($("waiter").value.trim(),14,38); doc.text(fmtDate($("date").value),110,38);
+    doc.text(shift||"–",145,38); doc.text($("tables").value||"–",175,38);
+    doc.autoTable({
+      startY:45,
+      head:[["Nr","Pjata","Shitur","Vlerësimi","Feedback i klientëve"]],
+      body:dishes.map((x,i)=>[i+1, x.name, x.qty??"–", x.qty===0?"–":(x.rate?x.rate+" / 5":"–"), x.qty===0?"Nuk u shit":(x.fb.trim()||"–")]),
+      styles:{font:"helvetica",fontSize:9.5,cellPadding:2.4,valign:"top",textColor:ink,lineColor:[221,213,202],lineWidth:0.2},
+      headStyles:{fillColor:acc,textColor:255,fontStyle:"bold"},
+      columnStyles:{0:{cellWidth:9,halign:"center"},1:{cellWidth:46,fontStyle:"bold"},2:{cellWidth:16,halign:"center"},3:{cellWidth:21,halign:"center"}},
+      didParseCell:d=>{ if(d.section==="body" && dishes[d.row.index].qty===0){ d.cell.styles.textColor=mute; d.cell.styles.fillColor=[246,243,239]; } },
+      margin:{left:14,right:14}
+    });
+    let y = doc.lastAutoTable.finalY + 9;
+    if (y > 260) { doc.addPage(); y = 20; }
+    doc.setFont("helvetica","bold"); doc.setFontSize(12);
+    doc.text(`Totali i pjatave të shitura: ${total}`,14,y);
+    const notes = $("notes").value.trim();
+    if (notes){
+      y += 9; doc.setFontSize(10); doc.text("Shënime të përgjithshme",14,y);
+      doc.setFont("helvetica","normal");
+      const lines = doc.splitTextToSize(notes,182);
+      if (y + 6 + lines.length*5 > 285) { doc.addPage(); y = 14; }
+      doc.text(lines,14,y+6);
+    }
+    const now = new Date();
+    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...mute);
+    doc.text(`Plotësuar më ${String(now.getDate()).padStart(2,"0")}.${String(now.getMonth()+1).padStart(2,"0")}.${now.getFullYear()} në ora ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`,14,290);
+    return doc.output("blob");
+  }
+  function pdfMsg(t,ok){ ["st1","st2"].forEach(id=>{ $(id).textContent=t; $(id).className = ok?"st ok":"st"; $(id).hidden=!t; }); }
+  async function onGo(){
+    pdfMsg("");
+    if (blocked()) return;
+    if (!window.jspdf) { pdfMsg("PDF-ja nuk u krijua. Rifreskoni faqen dhe provoni sërish.",false); return; }
+    const file = new File([buildPdf()], pdfName(), {type:"application/pdf"});
+    try{ localStorage.setItem("waiter",$("waiter").value.trim()); }catch(err){}
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try{
+        await navigator.share({files:[file], title:"Feedback – Pjatat e reja"});
+        $("done").hidden=false; $("done").scrollIntoView({block:"center",behavior:"smooth"});
+        pdfMsg("PDF-ja u nda. Faleminderit!",true);
+      }catch(err){
+        if (err && err.name==="AbortError") pdfMsg("Dërgimi u anulua. Shtypni sërish butonin.",false);
+        else pdfMsg("Telefoni nuk e hapi dot menunë e ndarjes. Provoni sërish, ose dërgoni vetëm tekstin më poshtë.",false);
+      }
+    } else {
+      // Kompjuter ose shfletues i vjetër: shkarko PDF-në dhe hap WhatsApp-in me tekst
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+      pdfMsg("Ky shfletues nuk e ndan dot PDF-në direkt. PDF-ja u shkarkua: hapni WhatsApp-in (lidhja më poshtë) dhe bashkëngjiteni.",false);
+    }
+  }
+  $("go1").addEventListener("click",onGo);
+  $("go2").addEventListener("click",onGo);
+  $("reset").addEventListener("click",()=>{
+    dishes = MENU.map(name=>({name,qty:null,rate:0,fb:""})); tried=false;
+    $("notes").value=""; $("tables").value=""; $("done").hidden=true; pdfMsg("");
+    drawDishes(); refresh(); window.scrollTo({top:0,behavior:"smooth"});
+  });
+
+  $("shift").addEventListener("click",e=>{const b=e.target.closest("[data-s]"); if(!b)return; shift=b.dataset.s; drawShift(); refresh();});
+  $("dishes").addEventListener("input",e=>{
+    const row=e.target.closest("[data-i]"); const k=e.target.dataset.k; if(!row||!k)return;
+    const x=dishes[+row.dataset.i]; const was=open(x);
+    x[k]= k==="qty" ? (e.target.value==="" ? null : Math.max(0,parseInt(e.target.value)||0)) : e.target.value;
+    if (k==="qty" && (was!==open(x) || tried)) { drawDishes(); const q=$("q"+row.dataset.i); q.focus(); }
+    refresh();
+  });
+  $("dishes").addEventListener("click",e=>{
+    const row=e.target.closest("[data-i]"); if(!row)return; const i=+row.dataset.i;
+    const st=e.target.closest("[data-step]"), r=e.target.closest("[data-r]");
+    if(st){ const s=+st.dataset.step, q=dishes[i].qty; dishes[i].qty = q==null ? (s>0?1:0) : Math.max(0,q+s); drawDishes(); refresh(); }
+    else if(r){ const n=+r.dataset.r; dishes[i].rate = dishes[i].rate===n?0:n; drawDishes(); refresh(); }
+  });
+  ["waiter","date","tables","notes"].forEach(id=>$(id).addEventListener("input",refresh));
+  $("frm").addEventListener("submit",e=>e.preventDefault());
+
+  drawShift(); drawDishes(); refresh();
+}
+</script>
+</body>
+</html>
