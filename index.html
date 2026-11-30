@@ -114,7 +114,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
 
     <div class="card">
       <h2 class="mh">Pjatat e reja</h2>
-      <p class="mp">Për çdo pjatë shënoni sa u shitën dhe shkruani feedback-un e klientëve. Nëse një pjatë nuk u shit, shënoni 0 dhe vendi i feedback-ut mbyllet. Të gjitha pjatat duhet të kenë një numër para dërgimit.</p>
+      <p class="mp">Shënoni sa u shitën dhe shkruani feedback-un e klientëve. Pjatat që nuk i prekni llogariten 0 (nuk u shitën).</p>
       <div id="dishes"></div>
     </div>
 
@@ -153,11 +153,11 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let shift = "";
-  // qty: null = ende pa shënuar, 0 = s'u shit (fshihet feedback-u)
-  let dishes = MENU.map(name=>({name,qty:null,rate:0,fb:""}));
-  const open = x => x.qty!==0;
+  // qty: 0 = s'u shit (s'ka feedback); çdo pjatë fillon me 0
+  let dishes = MENU.map(name=>({name,qty:0,fb:""}));
+  const open = x => x.qty>0;
   let tried = false;
-  const active = x => x.qty!==0 && (x.qty>0 || x.rate>0 || x.fb.trim());
+  const active = x => x.qty>0;
 
   const h = new Date().getHours();
   shift = h < 11 ? "Mëngjes" : h < 17 ? "Drekë" : "Darkë";
@@ -174,11 +174,9 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
         <div class="dbody">
           <div class="dhead">
             <label class="dname" for="q${i}">${esc(x.name)}</label>
-            <div class="qty"><button type="button" data-step="-1" aria-label="Pakëso">−</button><input id="q${i}" data-k="qty" type="number" inputmode="numeric" min="0" value="${x.qty??""}" placeholder="–" aria-label="Pjata të shitura"><button type="button" data-step="1" aria-label="Shto">+</button></div>
+            <div class="qty"><button type="button" data-step="-1" aria-label="Pakëso">−</button><input id="q${i}" data-k="qty" type="number" inputmode="numeric" min="0" value="${x.qty}" placeholder="0" aria-label="Pjata të shitura"><button type="button" data-step="1" aria-label="Shto">+</button></div>
           </div>
           ${open(x)?`
-          <div><span class="f" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">Vlerësimi i klientëve</span>
-            <div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" class="${n<=x.rate?"on":""}" aria-label="${n} nga 5">${n}</button>`).join("")}</div></div>
           <div><label class="f" for="f${i}">Feedback i klientëve</label>
             <textarea id="f${i}" data-k="fb" placeholder="Çfarë thanë klientët? Shija, porcioni, prezantimi…">${esc(x.fb)}</textarea></div>`:""}
         </div>
@@ -196,7 +194,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
     t += `\n\n`;
     used.forEach((x,i)=>{
       t += `*${i+1}. ${x.name.trim()||"(pa emër)"}*\n`;
-      t += `   Shitur: ${x.qty??"—"} · Vlerësimi: ${x.rate?("⭐".repeat(x.rate)+" "+x.rate+"/5"):"—"}\n`;
+      t += `   Shitur: ${x.qty}\n`;
       if (x.fb.trim()) t += `   “${x.fb.trim()}”\n`;
       t += `\n`;
     });
@@ -206,9 +204,6 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   }
   function problem(m){
     if (!$("waiter").value.trim()) return "Shkruani emrin e kamarierit.";
-    const miss = dishes.filter(x=>x.qty==null);
-    if (miss.length) return `Shënoni sa u shitën (ose 0) për ${miss.length===1?"pjatën":miss.length+" pjatat"}: ${miss.map(x=>x.name).join(", ")}.`;
-    if (!m.used.length) return "Shënoni sa pjata u shitën, të paktën për një pjatë.";
     return "";
   }
   function refresh(){
@@ -239,7 +234,8 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   const ascii = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"");
   function pdfName(){
     const [y,m,d] = ($("date").value||"").split("-");
-    return `Feedback_${ascii($("waiter").value.trim())||"kamarieri"}_${d}-${m}-${y}_${ascii(shift)}.pdf`;
+    const who = $("waiter").value.trim().normalize("NFC").replace(/[^\p{L}\p{N} .-]+/gu,"").replace(/\s+/g," ").trim() || "Kamarieri";
+    return `${who} - Feedback ${d}.${m}.${y} ${ascii(shift)}.pdf`;
   }
   function buildPdf(){
     const { jsPDF } = window.jspdf;
@@ -256,11 +252,11 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
     doc.text(shift||"–",145,38); doc.text($("tables").value||"–",175,38);
     doc.autoTable({
       startY:45,
-      head:[["Nr","Pjata","Shitur","Vlerësimi","Feedback i klientëve"]],
-      body:dishes.map((x,i)=>[i+1, x.name, x.qty??"–", x.qty===0?"–":(x.rate?x.rate+" / 5":"–"), x.qty===0?"Nuk u shit":(x.fb.trim()||"–")]),
+      head:[["Nr","Pjata","Shitur","Feedback i klientëve"]],
+      body:dishes.map((x,i)=>[i+1, x.name, x.qty, x.qty===0?"Nuk u shit":(x.fb.trim()||"–")]),
       styles:{font:"helvetica",fontSize:9.5,cellPadding:2.4,valign:"top",textColor:ink,lineColor:[221,213,202],lineWidth:0.2},
       headStyles:{fillColor:acc,textColor:255,fontStyle:"bold"},
-      columnStyles:{0:{cellWidth:9,halign:"center"},1:{cellWidth:46,fontStyle:"bold"},2:{cellWidth:16,halign:"center"},3:{cellWidth:21,halign:"center"}},
+      columnStyles:{0:{cellWidth:9,halign:"center"},1:{cellWidth:50,fontStyle:"bold"},2:{cellWidth:16,halign:"center"}},
       didParseCell:d=>{ if(d.section==="body" && dishes[d.row.index].qty===0){ d.cell.styles.textColor=mute; d.cell.styles.fillColor=[246,243,239]; } },
       margin:{left:14,right:14}
     });
@@ -277,7 +273,9 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
       doc.text(lines,14,y+6);
     }
     const now = new Date();
-    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...mute);
+    doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(...ink);
+    doc.text(`Plotësuar nga kamarieri: ${$("waiter").value.trim()}`,14,280);
+    doc.setFontSize(8); doc.setTextColor(...mute);
     doc.text(`Plotësuar më ${String(now.getDate()).padStart(2,"0")}.${String(now.getMonth()+1).padStart(2,"0")}.${now.getFullYear()} në ora ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`,14,290);
     return doc.output("blob");
   }
@@ -290,7 +288,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
     try{ localStorage.setItem("waiter",$("waiter").value.trim()); }catch(err){}
     if (navigator.canShare && navigator.canShare({files:[file]})) {
       try{
-        await navigator.share({files:[file], title:"Feedback – Pjatat e reja"});
+        await navigator.share({files:[file], title:`Feedback – ${$("waiter").value.trim()}`});
         $("done").hidden=false; $("done").scrollIntoView({block:"center",behavior:"smooth"});
         pdfMsg("PDF-ja u nda. Faleminderit!",true);
       }catch(err){
@@ -307,7 +305,7 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   $("go1").addEventListener("click",onGo);
   $("go2").addEventListener("click",onGo);
   $("reset").addEventListener("click",()=>{
-    dishes = MENU.map(name=>({name,qty:null,rate:0,fb:""})); tried=false;
+    dishes = MENU.map(name=>({name,qty:0,fb:""})); tried=false;
     $("notes").value=""; $("tables").value=""; $("done").hidden=true; pdfMsg("");
     drawDishes(); refresh(); window.scrollTo({top:0,behavior:"smooth"});
   });
@@ -315,16 +313,18 @@ button.send{width:100%;border:0;cursor:pointer;font-family:inherit}
   $("shift").addEventListener("click",e=>{const b=e.target.closest("[data-s]"); if(!b)return; shift=b.dataset.s; drawShift(); refresh();});
   $("dishes").addEventListener("input",e=>{
     const row=e.target.closest("[data-i]"); const k=e.target.dataset.k; if(!row||!k)return;
-    const x=dishes[+row.dataset.i]; const was=open(x);
-    x[k]= k==="qty" ? (e.target.value==="" ? null : Math.max(0,parseInt(e.target.value)||0)) : e.target.value;
-    if (k==="qty" && (was!==open(x) || tried)) { drawDishes(); const q=$("q"+row.dataset.i); q.focus(); }
+    const x=dishes[+row.dataset.i];
+    x[k]= k==="qty" ? Math.max(0,parseInt(e.target.value)||0) : e.target.value;
     refresh();
   });
+  // Hap/mbyll feedback-un kur kamarieri del nga fusha e numrit
+  $("dishes").addEventListener("change",e=>{ if(e.target.dataset.k==="qty"){ e.target.value=dishes[+e.target.closest("[data-i]").dataset.i].qty; drawDishes(); } });
+  // Zgjidh "0"-n kur preket fusha, që numri i ri ta zëvendësojë
+  $("dishes").addEventListener("focusin",e=>{ if(e.target.dataset.k==="qty") e.target.select(); });
   $("dishes").addEventListener("click",e=>{
     const row=e.target.closest("[data-i]"); if(!row)return; const i=+row.dataset.i;
     const st=e.target.closest("[data-step]"), r=e.target.closest("[data-r]");
-    if(st){ const s=+st.dataset.step, q=dishes[i].qty; dishes[i].qty = q==null ? (s>0?1:0) : Math.max(0,q+s); drawDishes(); refresh(); }
-    else if(r){ const n=+r.dataset.r; dishes[i].rate = dishes[i].rate===n?0:n; drawDishes(); refresh(); }
+    if(st){ const s=+st.dataset.step, q=dishes[i].qty; dishes[i].qty = Math.max(0,(+q||0)+s); drawDishes(); refresh(); }
   });
   ["waiter","date","tables","notes"].forEach(id=>$(id).addEventListener("input",refresh));
   $("frm").addEventListener("submit",e=>e.preventDefault());
